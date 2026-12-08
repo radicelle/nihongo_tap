@@ -143,6 +143,15 @@ class ExampleSentence {
   final String kana;
   final String romaji;
   final String english;
+
+  factory ExampleSentence.fromJson(Map<String, dynamic> json) {
+    return ExampleSentence(
+      japanese: json['japanese'] as String? ?? '',
+      kana: json['kana'] as String? ?? '',
+      romaji: json['romaji'] as String? ?? '',
+      english: json['english'] as String? ?? '',
+    );
+  }
 }
 
 /// A single vocabulary entry.

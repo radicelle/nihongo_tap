@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:nihongo_tap/data/kanji_data.dart';
+import 'package:nihongo_tap/data/kanji_repository.dart';
 import 'package:nihongo_tap/data/radical_data.dart';
 import 'package:nihongo_tap/models/kanji_entry.dart';
 import 'package:nihongo_tap/screens/kanji_quiz_screen.dart';
@@ -14,11 +15,11 @@ class KanjiLearnScreen extends StatefulWidget {
   const KanjiLearnScreen({
     super.key,
     required this.speechService,
-    this.kanjiList = kKanjiList,
+    this.kanjiList,
   });
 
   final SpeechService speechService;
-  final List<KanjiEntry> kanjiList;
+  final List<KanjiEntry>? kanjiList;
 
   @override
   State<KanjiLearnScreen> createState() => _KanjiLearnScreenState();
@@ -41,12 +42,37 @@ class _KanjiLearnScreenState extends State<KanjiLearnScreen> {
   final ScrollController _scrollController = ScrollController();
   Timer? _speakingTimer;
 
-  late final Map<String, List<KanjiEntry>> _radicalIndex =
-      buildRadicalIndex(widget.kanjiList);
+  late List<KanjiEntry> _kanjiList = widget.kanjiList ?? kKanjiList;
+  late Map<String, List<KanjiEntry>> _radicalIndex =
+      buildRadicalIndex(_kanjiList);
+  late List<MapEntry<String, List<KanjiEntry>>> _sortedRadicals =
+      _sortRadicals(_radicalIndex);
 
-  late final List<MapEntry<String, List<KanjiEntry>>> _sortedRadicals =
-      _radicalIndex.entries.toList()
-        ..sort((a, b) => b.value.length.compareTo(a.value.length));
+  static List<MapEntry<String, List<KanjiEntry>>> _sortRadicals(
+    Map<String, List<KanjiEntry>> index,
+  ) {
+    return index.entries.toList()
+      ..sort((a, b) => b.value.length.compareTo(a.value.length));
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.kanjiList == null) {
+      _loadFullDataset();
+    }
+  }
+
+  Future<void> _loadFullDataset() async {
+    final full = await KanjiRepository.loadAll();
+    if (!mounted || full.length <= _kanjiList.length) return;
+    final index = buildRadicalIndex(full);
+    setState(() {
+      _kanjiList = full;
+      _radicalIndex = index;
+      _sortedRadicals = _sortRadicals(index);
+    });
+  }
 
   @override
   void dispose() {
@@ -101,7 +127,7 @@ class _KanjiLearnScreenState extends State<KanjiLearnScreen> {
   }
 
   Future<void> _openDailyQuiz() async {
-    final questions = KanjiQuizService.generateDailyQuiz(widget.kanjiList);
+    final questions = KanjiQuizService.generateDailyQuiz(_kanjiList);
     final score = await Navigator.of(context).push<int>(
       MaterialPageRoute(
         builder: (_) => KanjiQuizScreen(
@@ -119,7 +145,7 @@ class _KanjiLearnScreenState extends State<KanjiLearnScreen> {
   @override
   Widget build(BuildContext context) {
     final filtered = filterKanji(
-      widget.kanjiList,
+      _kanjiList,
       difficulty: _selectedDifficulty,
       radical: _selectedRadical,
       query: _searchQuery,

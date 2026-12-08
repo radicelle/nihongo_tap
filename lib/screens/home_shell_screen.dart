@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nihongo_tap/models/kanji_entry.dart';
 import 'package:nihongo_tap/models/word_entry.dart';
-import 'package:nihongo_tap/data/kanji_data.dart';
 import 'package:nihongo_tap/data/vocabulary_data.dart';
 import 'package:nihongo_tap/screens/kanji_learn_screen.dart';
 import 'package:nihongo_tap/screens/word_list_screen.dart';
@@ -15,13 +14,13 @@ class HomeShellScreen extends StatefulWidget {
     required this.speechService,
     this.updateService,
     this.vocabulary = kVocabularyList,
-    this.kanjiList = kKanjiList,
+    this.kanjiList,
   });
 
   final SpeechService speechService;
   final UpdateService? updateService;
   final List<WordEntry> vocabulary;
-  final List<KanjiEntry> kanjiList;
+  final List<KanjiEntry>? kanjiList;
 
   @override
   State<HomeShellScreen> createState() => _HomeShellScreenState();

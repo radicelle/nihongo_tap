@@ -64,4 +64,19 @@ class KanjiEntry {
     if (radicals.length == 2) return KanjiDifficulty.twoRadicals;
     return KanjiDifficulty.complex;
   }
+
+  factory KanjiEntry.fromJson(Map<String, dynamic> json) {
+    return KanjiEntry(
+      kanji: json['kanji'] as String? ?? '',
+      readingKana: json['readingKana'] as String? ?? '',
+      readingRomaji: json['readingRomaji'] as String? ?? '',
+      acceptedRomaji:
+          (json['acceptedRomaji'] as List?)?.cast<String>() ?? const [],
+      meaning: json['meaning'] as String? ?? '',
+      radicals: (json['radicals'] as List?)?.cast<String>() ?? const [],
+      sentence: ExampleSentence.fromJson(
+        (json['sentence'] as Map<String, dynamic>?) ?? const {},
+      ),
+    );
+  }
 }
