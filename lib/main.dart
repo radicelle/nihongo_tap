@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:nihongo_tap/screens/word_list_screen.dart';
+import 'package:nihongo_tap/screens/home_shell_screen.dart';
 import 'package:nihongo_tap/services/speech_service.dart';
 import 'package:nihongo_tap/services/update_service.dart';
 
@@ -57,7 +57,7 @@ class _NihongoTapAppState extends State<NihongoTapApp> {
           surface: Colors.white,
         ),
       ),
-      home: WordListScreen(
+      home: HomeShellScreen(
         speechService: _speechService,
         updateService: _updateService,
       ),
