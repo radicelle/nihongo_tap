@@ -48,6 +48,8 @@ class KanjiEntry {
     required this.meaning,
     required this.radicals,
     required this.sentence,
+    this.kunReadings = const [],
+    this.onReadings = const [],
   });
 
   final String kanji;
@@ -57,6 +59,8 @@ class KanjiEntry {
   final String meaning;
   final List<String> radicals;
   final ExampleSentence sentence;
+  final List<String> kunReadings;
+  final List<String> onReadings;
 
   /// Difficulty bucket derived from the number of constituent radicals.
   KanjiDifficulty get difficulty {
@@ -77,6 +81,9 @@ class KanjiEntry {
       sentence: ExampleSentence.fromJson(
         (json['sentence'] as Map<String, dynamic>?) ?? const {},
       ),
+      kunReadings:
+          (json['kunReadings'] as List?)?.cast<String>() ?? const [],
+      onReadings: (json['onReadings'] as List?)?.cast<String>() ?? const [],
     );
   }
 }

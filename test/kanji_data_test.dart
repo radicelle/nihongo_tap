@@ -6,6 +6,7 @@ import 'package:nihongo_tap/data/kanji_data.dart';
 import 'package:nihongo_tap/data/radical_data.dart';
 import 'package:nihongo_tap/data/vocabulary_data.dart';
 import 'package:nihongo_tap/models/kanji_entry.dart';
+import 'package:nihongo_tap/utils/kana_converter.dart';
 
 Set<String> _extractAllKanjiFromVocabulary() {
   final set = <String>{};
@@ -121,6 +122,11 @@ void main() {
       expect(entry.acceptedRomaji, isNotEmpty);
       expect(entry.meaning.trim(), isNotEmpty);
       expect(entry.radicals, isNotEmpty);
+      expect(
+        entry.kunReadings.isNotEmpty || entry.onReadings.isNotEmpty,
+        isTrue,
+        reason: 'Missing kunReadings and onReadings on ${entry.kanji}',
+      );
       for (final rad in entry.radicals) {
         expect(
           kRadicalInfoMap.containsKey(rad),
@@ -153,5 +159,16 @@ void main() {
         reason: 'Empty difficulty bucket ${diff.name} in asset',
       );
     }
+  });
+
+  test('convertKanaScript and kanaToRomaji convert hiragana/katakana accurately', () {
+    expect(convertKanaScript('みず・スイ', KanaDisplayMode.standard), 'みず・スイ');
+    expect(convertKanaScript('みず・スイ', KanaDisplayMode.hiragana), 'みず・すい');
+    expect(convertKanaScript('みず・スイ', KanaDisplayMode.katakana), 'ミズ・スイ');
+
+    expect(kanaToRomaji('た.べる'), 'taberu');
+    expect(kanaToRomaji('スイ'), 'sui');
+    expect(kanaToRomaji('シュウ'), 'shuu');
+    expect(formatKunReading('た.べる'), 'た(べる)');
   });
 }

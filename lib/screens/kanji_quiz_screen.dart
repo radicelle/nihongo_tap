@@ -3,6 +3,7 @@ import 'package:nihongo_tap/data/radical_data.dart';
 import 'package:nihongo_tap/models/kanji_entry.dart';
 import 'package:nihongo_tap/services/kanji_quiz_service.dart';
 import 'package:nihongo_tap/services/speech_service.dart';
+import 'package:nihongo_tap/utils/kana_converter.dart';
 
 class _QuizResult {
   const _QuizResult({
@@ -512,6 +513,13 @@ class _FeedbackPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final entry = result.entry;
+    final readingParts = <String>[
+      if (entry.kunReadings.isNotEmpty)
+        '訓 ${entry.kunReadings.take(2).map(formatKunReading).join('・')}',
+      if (entry.onReadings.isNotEmpty)
+        '音 ${entry.onReadings.take(2).join('・')}',
+    ];
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -540,6 +548,17 @@ class _FeedbackPanel extends StatelessWidget {
                   : const Color(0xFF7A2E0E),
             ),
           ),
+          if (readingParts.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              readingParts.join('   '),
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF344054),
+              ),
+            ),
+          ],
           const SizedBox(height: 6),
           InkWell(
             onTap: onSpeakSentence,

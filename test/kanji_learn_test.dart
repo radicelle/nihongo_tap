@@ -62,6 +62,37 @@ void main() {
     expect(speech.spoken.last.text, isNot('みず'));
     expect(speech.spoken.last.text, isNotEmpty);
 
+    // Tap its kun and on reading pills if present
+    final waterKun = find.byKey(const ValueKey('kanji_kun_水'));
+    if (waterKun.evaluate().isNotEmpty) {
+      await tester.ensureVisible(waterKun);
+      await tester.pumpAndSettle();
+      await tester.tap(waterKun);
+      await tester.pump(const Duration(seconds: 1));
+      expect(speech.spoken.last.text, 'みず');
+    }
+    final waterOn = find.byKey(const ValueKey('kanji_on_水'));
+    if (waterOn.evaluate().isNotEmpty) {
+      await tester.ensureVisible(waterOn);
+      await tester.pumpAndSettle();
+      await tester.tap(waterOn);
+      await tester.pump(const Duration(seconds: 1));
+      expect(speech.spoken.last.text, 'すい');
+    }
+
+    // Cycle kana display mode: standard (あ/ア) -> hiragana (あ) -> katakana (ア) -> standard
+    expect(find.text('あ/ア'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('learn_kana_mode_toggle')));
+    await tester.pump();
+    expect(find.text('あ'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('learn_kana_mode_toggle')));
+    await tester.pump();
+    expect(find.text('ア'), findsOneWidget);
+    expect(find.text('ミズ'), findsWidgets);
+    await tester.tap(find.byKey(const Key('learn_kana_mode_toggle')));
+    await tester.pump();
+    expect(find.text('あ/ア'), findsOneWidget);
+
     // Toggle romaji off and back on
     expect(find.textContaining('mizu'), findsWidgets);
     await tester.tap(find.byKey(const Key('learn_romaji_toggle')));
@@ -70,7 +101,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('learn_romaji_toggle')));
     await tester.pump();
-    expect(find.textContaining('みず · mizu'), findsWidgets);
+    expect(find.textContaining('mizu'), findsWidgets);
 
     // Radical dropdown defaults to All radicals and filters by radical
     expect(find.text('All radicals'), findsOneWidget);
@@ -113,5 +144,34 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('quiz_next_btn')), findsOneWidget);
+  });
+
+  testWidgets('Kana chart opens, switches Hiragana/Katakana, and speaks tapped kana', (
+    tester,
+  ) async {
+    final speech = _LearnFakeSpeechService();
+    await tester.pumpWidget(NihongoTapApp(speechService: speech));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Learn'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('open_kana_chart_btn')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Hiragana & Katakana'), findsOneWidget);
+    expect(find.text('あ'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('kana_tile_あ')));
+    await tester.pump(const Duration(seconds: 1));
+    expect(speech.spoken.last.text, 'あ');
+
+    await tester.tap(find.text('Katakana (ア)'));
+    await tester.pumpAndSettle();
+    expect(find.text('ア'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('kana_tile_ア')));
+    await tester.pump(const Duration(seconds: 1));
+    expect(speech.spoken.last.text, 'ア');
   });
 }

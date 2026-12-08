@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:nihongo_tap/data/radical_data.dart';
 import 'package:nihongo_tap/models/kanji_entry.dart';
+import 'package:nihongo_tap/utils/kana_converter.dart';
 
-/// Light, airy card displaying a Kanji, its radicals, reading, and example sentence with TTS.
+/// Light, airy card displaying a Kanji, standalone/compound readings, radicals, and sentence with TTS.
 class KanjiCard extends StatelessWidget {
   const KanjiCard({
     super.key,
@@ -12,6 +13,8 @@ class KanjiCard extends StatelessWidget {
     required this.isSpeakingSentence,
     required this.onTapKanji,
     required this.onTapSentence,
+    this.kanaMode = KanaDisplayMode.standard,
+    this.onSpeakReading,
     this.onTapRadical,
   });
 
@@ -21,6 +24,8 @@ class KanjiCard extends StatelessWidget {
   final bool isSpeakingSentence;
   final VoidCallback onTapKanji;
   final VoidCallback onTapSentence;
+  final KanaDisplayMode kanaMode;
+  final ValueChanged<String>? onSpeakReading;
   final ValueChanged<String>? onTapRadical;
 
   static const Color _indigo = Color(0xFF2B3A67);
@@ -30,6 +35,12 @@ class KanjiCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final kanjiSubtitle = convertKanaScript(entry.readingKana, kanaMode);
+    final kunList = entry.kunReadings.take(2).toList();
+    final onList = entry.onReadings.take(2).toList();
+    final hasKunOrOn = kunList.isNotEmpty || onList.isNotEmpty;
+    final sentenceKana = convertKanaScript(entry.sentence.kana, kanaMode);
+
     return Container(
       color: Colors.white,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -44,8 +55,8 @@ class KanjiCard extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
                 onTap: onTapKanji,
                 child: Container(
-                  width: 64,
-                  height: 64,
+                  width: 68,
+                  padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
                   decoration: BoxDecoration(
                     color: isSpeakingKanji
                         ? const Color(0xFFFFF5F2)
@@ -57,28 +68,43 @@ class KanjiCard extends StatelessWidget {
                           : const Color(0xFFE4E7EC),
                     ),
                   ),
-                  child: Stack(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
-                      Center(
-                        child: Text(
-                          entry.kanji,
-                          style: TextStyle(
-                            fontSize: 30,
-                            fontWeight: FontWeight.w700,
-                            color: isSpeakingKanji ? _accent : _primaryInk,
-                          ),
+                      Text(
+                        entry.kanji,
+                        style: TextStyle(
+                          fontSize: 30,
+                          fontWeight: FontWeight.w700,
+                          height: 1.15,
+                          color: isSpeakingKanji ? _accent : _primaryInk,
                         ),
                       ),
-                      Positioned(
-                        right: 4,
-                        bottom: 4,
-                        child: Icon(
-                          isSpeakingKanji
-                              ? Icons.volume_up_rounded
-                              : Icons.volume_up_outlined,
-                          size: 13,
-                          color: isSpeakingKanji ? _accent : _mutedInk,
-                        ),
+                      const SizedBox(height: 2),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              kanjiSubtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w500,
+                                color: isSpeakingKanji ? _accent : _mutedInk,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          Icon(
+                            isSpeakingKanji
+                                ? Icons.volume_up_rounded
+                                : Icons.volume_up_outlined,
+                            size: 11,
+                            color: isSpeakingKanji ? _accent : _mutedInk,
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -122,16 +148,62 @@ class KanjiCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      showRomaji
-                          ? '${entry.readingKana} · ${entry.readingRomaji}'
-                          : entry.readingKana,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        color: _mutedInk,
+                    const SizedBox(height: 6),
+                    if (hasKunOrOn)
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (var i = 0; i < kunList.length; i++)
+                            _ReadingPill(
+                              key: i == 0
+                                  ? ValueKey('kanji_kun_${entry.kanji}')
+                                  : null,
+                              badge: '訓',
+                              reading: convertKanaScript(
+                                formatKunReading(kunList[i]),
+                                kanaMode,
+                              ),
+                              romaji: showRomaji
+                                  ? kanaToRomaji(kunList[i])
+                                  : null,
+                              isCompound: false,
+                              onTap: () => (onSpeakReading ?? (_) => onTapKanji())(
+                                speakableReading(kunList[i]),
+                              ),
+                            ),
+                          for (var i = 0; i < onList.length; i++)
+                            _ReadingPill(
+                              key: i == 0
+                                  ? ValueKey('kanji_on_${entry.kanji}')
+                                  : null,
+                              badge: '音',
+                              reading: convertKanaScript(
+                                onList[i],
+                                kanaMode == KanaDisplayMode.standard
+                                    ? KanaDisplayMode.katakana
+                                    : kanaMode,
+                              ),
+                              romaji: showRomaji
+                                  ? kanaToRomaji(onList[i])
+                                  : null,
+                              isCompound: true,
+                              onTap: () => (onSpeakReading ?? (_) => onTapKanji())(
+                                speakableReading(onList[i]),
+                              ),
+                            ),
+                        ],
+                      )
+                    else
+                      Text(
+                        showRomaji
+                            ? '$kanjiSubtitle · ${entry.readingRomaji}'
+                            : kanjiSubtitle,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: _mutedInk,
+                        ),
                       ),
-                    ),
                     const SizedBox(height: 8),
                     Wrap(
                       spacing: 6,
@@ -195,7 +267,7 @@ class KanjiCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          entry.sentence.kana,
+                          sentenceKana,
                           style: const TextStyle(
                             fontSize: 12,
                             color: _mutedInk,
@@ -228,6 +300,70 @@ class KanjiCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ReadingPill extends StatelessWidget {
+  const _ReadingPill({
+    super.key,
+    required this.badge,
+    required this.reading,
+    required this.isCompound,
+    required this.onTap,
+    this.romaji,
+  });
+
+  final String badge;
+  final String reading;
+  final String? romaji;
+  final bool isCompound;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final badgeColor =
+        isCompound ? const Color(0xFFC84B31) : const Color(0xFF2B3A67);
+    final bgColor =
+        isCompound ? const Color(0xFFFFF5F2) : const Color(0xFFF3F5FA);
+    final borderColor =
+        isCompound ? const Color(0xFFF5D0C7) : const Color(0xFFD8DFEE);
+
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: borderColor),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              badge,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w700,
+                color: badgeColor,
+              ),
+            ),
+            const SizedBox(width: 4),
+            Text(
+              romaji == null || romaji!.isEmpty
+                  ? reading
+                  : '$reading · $romaji',
+              style: const TextStyle(
+                fontSize: 11.5,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF1F2430),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

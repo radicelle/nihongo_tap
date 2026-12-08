@@ -5,9 +5,11 @@ import 'package:nihongo_tap/data/kanji_data.dart';
 import 'package:nihongo_tap/data/kanji_repository.dart';
 import 'package:nihongo_tap/data/radical_data.dart';
 import 'package:nihongo_tap/models/kanji_entry.dart';
+import 'package:nihongo_tap/screens/kana_chart_screen.dart';
 import 'package:nihongo_tap/screens/kanji_quiz_screen.dart';
 import 'package:nihongo_tap/services/kanji_quiz_service.dart';
 import 'package:nihongo_tap/services/speech_service.dart';
+import 'package:nihongo_tap/utils/kana_converter.dart';
 import 'package:nihongo_tap/widgets/kanji_card.dart';
 
 /// Light Kanji learning screen organized by radicals, difficulty, and short sentences.
@@ -30,6 +32,7 @@ class _KanjiLearnScreenState extends State<KanjiLearnScreen> {
 
   KanjiDifficulty? _selectedDifficulty;
   String? _selectedRadical;
+  KanaDisplayMode _kanaMode = KanaDisplayMode.standard;
   bool _showRomaji = true;
   bool _slowSpeed = false;
   bool _isSearching = false;
@@ -142,6 +145,31 @@ class _KanjiLearnScreenState extends State<KanjiLearnScreen> {
     }
   }
 
+  void _openKanaChart() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => KanaChartScreen(
+          speechService: widget.speechService,
+          initialSlowSpeed: _slowSpeed,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _speakReading(KanjiEntry entry, String readingKana) async {
+    _speakingTimer?.cancel();
+    setState(() {
+      _speakingKanji = entry.kanji;
+      _speakingSentenceKanji = null;
+    });
+    _speakingTimer = Timer(const Duration(milliseconds: 900), () {
+      if (mounted) {
+        setState(() => _speakingKanji = null);
+      }
+    });
+    await widget.speechService.speak(readingKana, slow: _slowSpeed);
+  }
+
   @override
   Widget build(BuildContext context) {
     final filtered = filterKanji(
@@ -176,6 +204,14 @@ class _KanjiLearnScreenState extends State<KanjiLearnScreen> {
                 ),
               ),
         actions: [
+          _LearnTogglePill(
+            key: const Key('learn_kana_mode_toggle'),
+            label: _kanaMode.label,
+            tooltip: _kanaMode.tooltip,
+            active: _kanaMode != KanaDisplayMode.standard,
+            onTap: () => setState(() => _kanaMode = _kanaMode.next),
+          ),
+          const SizedBox(width: 6),
           _LearnTogglePill(
             key: const Key('learn_romaji_toggle'),
             label: 'Aa',
@@ -245,6 +281,7 @@ class _KanjiLearnScreenState extends State<KanjiLearnScreen> {
           _DailyQuizBanner(
             score: _todayQuizScore,
             onStart: _openDailyQuiz,
+            onOpenKana: _openKanaChart,
           ),
           Expanded(
             child: filtered.isEmpty
@@ -269,11 +306,13 @@ class _KanjiLearnScreenState extends State<KanjiLearnScreen> {
                         key: ValueKey('kanji_card_${entry.kanji}'),
                         entry: entry,
                         showRomaji: _showRomaji,
+                        kanaMode: _kanaMode,
                         isSpeakingKanji: _speakingKanji == entry.kanji,
                         isSpeakingSentence:
                             _speakingSentenceKanji == entry.kanji,
                         onTapKanji: () => _speakKanji(entry),
                         onTapSentence: () => _speakSentence(entry),
+                        onSpeakReading: (kana) => _speakReading(entry, kana),
                         onTapRadical: (rad) {
                           setState(() {
                             _selectedRadical =
@@ -465,10 +504,12 @@ class _DailyQuizBanner extends StatelessWidget {
   const _DailyQuizBanner({
     required this.score,
     required this.onStart,
+    required this.onOpenKana,
   });
 
   final int? score;
   final VoidCallback onStart;
+  final VoidCallback onOpenKana;
 
   static const Color _indigo = Color(0xFF2B3A67);
 
@@ -499,6 +540,28 @@ class _DailyQuizBanner extends StatelessWidget {
               ),
             ),
           ),
+          OutlinedButton(
+            key: const Key('open_kana_chart_btn'),
+            onPressed: onOpenKana,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: _indigo,
+              side: const BorderSide(color: Color(0xFFD0D7E6)),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              minimumSize: const Size(0, 30),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+            ),
+            child: const Text(
+              'Kana',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
           OutlinedButton(
             key: const Key('start_daily_quiz_btn'),
             onPressed: onStart,
